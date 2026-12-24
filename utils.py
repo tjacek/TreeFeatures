@@ -1,5 +1,6 @@
 import os
 import re
+from collections import namedtuple
 
 def make_dir(path):
     if(not os.path.isdir(path)):
@@ -26,3 +27,29 @@ def iter_files(path):
     for dir_i in path:
         for file_i in os.listdir(dir_i):
             yield  file_i,f'{dir_i}/{file_i}'
+
+class DirProxy(object):
+    def __init__(self,dir_path):
+        self.path=dir_path
+        make_dir(self.path)
+        self.files={}
+    
+    def __iter__(self):
+        return iter(self.files.keys())
+
+    def __getitem__(self,key):
+        if(not key in self.files):
+            path=f"{self.path}/{key}"
+            make_dir(path)
+            self.files[key]=path
+        return self.files[key]
+
+    def subproxy( self,
+                  id,
+                  keys=None):
+        if(keys is None):
+            keys=list(self)
+        Subproxy = namedtuple("Subproxy",keys)
+        values=[f"{self[key_i]}/{id}" 
+                    for key_i in keys]
+        return Subproxy(*values)
