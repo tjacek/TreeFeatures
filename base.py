@@ -122,14 +122,14 @@ class Result(object):
         return cls( y_pred=y_pred,
                     y_true=y_true)
 
-class ResultGroup(object):
-    def __init__(self,indiv_result):
-        self.indiv_result=indiv_result
+class ResultGroup(list):
+ #   def __init__(self,indiv_result):
+ #       self.indiv_result=indiv_result
    
     @property
     def n_cats(self):
         return max([result_i.n_cats 
-                    for result_i in self.indiv_result]) 
+                    for result_i in self]) 
 
     @classmethod
     def read(cls,in_path:str):
@@ -139,7 +139,7 @@ class ResultGroup(object):
 
     def get_score(self,score_type="acc"):
         score=[ result_i.get_score(score_type) 
-                for result_i in self.indiv_result]
+                for result_i in self]
         return np.mean(score)
 
 def dispatch_score(score_type):

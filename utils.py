@@ -7,7 +7,8 @@ def make_dir(path):
 
 def top_files(path):
     if(type(path)==str):
-        paths=[ f'{path}/{file_i}' for file_i in os.listdir(path)]
+        paths=[ path_i for _,path_i in iter_files(path)]
+#        for file_i in os.listdir(path)]
     else:
         paths=path
     paths=sorted(paths,key=natural_keys)
@@ -18,3 +19,10 @@ def natural_keys(text):
 
 def atoi(text):
     return int(text) if text.isdigit() else text
+
+def iter_files(path):
+    if(type(path)==str):
+         path=[path]
+    for dir_i in path:
+        for file_i in os.listdir(dir_i):
+            yield  file_i,f'{dir_i}/{file_i}'
