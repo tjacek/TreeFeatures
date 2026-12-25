@@ -9,7 +9,6 @@ def make_dir(path):
 def top_files(path):
     if(type(path)==str):
         paths=[ path_i for _,path_i in iter_files(path)]
-#        for file_i in os.listdir(path)]
     else:
         paths=path
     paths=sorted(paths,key=natural_keys)
@@ -53,3 +52,16 @@ class DirProxy(object):
         values=[f"{self[key_i]}/{id}" 
                     for key_i in keys]
         return Subproxy(*values)
+
+def check_dir(in_path):
+    if(not os.path.exists(in_path)):
+        return False
+    if(len(utils.top_files(split_path))==0):
+        return False
+    return True
+
+def get_paths(dir_path):
+    paths=list(iter_files(dir_path))
+    if(not paths):
+        raise Exception(f"{dir_path} is empty")
+    return paths

@@ -14,6 +14,23 @@ class ResultDir(utils.DirProxy):
     def results(self):
         return self["results"]
 
+class PredDict(dict):
+
+    def by_clf(self,clf):
+        clf_dict={}
+        for name_i,df_i in self.items():
+            acc = df_i.set_index("clf")["norm_acc"]
+            clf_dict[name_i]=acc[clf]
+        return clf_dict
+
+    def issubset(self, names):
+        return set(names).issubset(self.df_dict.keys())
+
+    def diff(self,clf_x,clf_y):
+        x=self.by_clf(clf_x)
+        y=self.by_clf(clf_y)
+        return { data_i:x[data_i]-y[data_i] for data_i in x}
+
 def make_pred( data_path,
                dir_path,
                clf_types=None):
@@ -31,21 +48,46 @@ def make_pred( data_path,
             results.save(f"{proxy_i.results}/{type_j}")
             print(results.get_score("acc"))
 
-def get_splits(split_path,data):
+def get_splits( split_path,
+                data):
     split_cls=base.SplitGroup
-    if ( not os.path.exists(split_path) or
-         len(utils.top_files(split_path))==0):
+    if ( utils.check_dir(split_path)):
+        return split_cls.read(split_path)
+    else:
         splits= split_cls.make( data,
                                 n_repeats=1,
                                 n_splits=10)
         splits.save(split_path)
-    else:
-        return split_cls.read(split_path)
     return splits
+
+def get_pred(dir_path,verbose=True):
+    reader=base.ResultGroup.read
+    paths=utils.get_paths(dir_path)
+    df_dict={}
+    for id_i,path_i in paths:
+        def helper(pair):
+            id_j,path_j=pair
+            result_j=reader(path_j)
+            return [id_i,id_j,result_j.get_score("acc")]
+        df_i=dataset.make_df( helper=helper,
+                              iterable=utils.iter_files(path_i),
+                              cols=["data","clf","acc"])
+        acc = df_i["acc"]
+        df_i["norm_acc"] = (acc - acc.min()) / (acc.max() - acc.min())
+        df_i.sort_values(by="norm_acc",inplace=True)        
+        if(verbose):
+            print(df_i)
+        df_dict[id_i]=df_i
+    return PredDict(df_dict)    
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=str, default="uci/data")
     parser.add_argument("--dir", type=str, default="uci")
+    parser.add_argument("--cmd", type=str, default="show")
     args=parser.parse_args()
-    make_pred(args.data,args.dir,["RF","TabPFN"])
+    if(args.cmd=="make"):
+        make_pred(args.data,args.dir,["RF","TabPFN"])
+    if(args.cmd=="show"):
+        get_pred( f"{args.dir}/results",
+                   verbose=True)
