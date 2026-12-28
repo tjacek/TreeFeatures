@@ -18,6 +18,10 @@ class Node:
 	p_left:float
 	p_right:float
 
+	def eval(self,x):
+		x_f=x[self.feature]
+		return int(x_f>self.threshold)
+
 class NodeList(list):
 
 	def select(self,fun):
@@ -34,12 +38,13 @@ class NodeList(list):
 			raise Exception("No root in node list")
 		return root[0]
 
-	def mutual_info(self):
+	def mutual_info(self,n_feats=10):
 		emp_dist=self.empir_dist()
-		node_mi=[ mutual.compute_mutual_info(emp_dist,node_i) 
+		node_mi=[ - mutual.compute_mutual_info(emp_dist,node_i) 
 		           for node_i in self]
 		order=np.argsort(node_mi)
-		print(order)
+		s_nodes=[self[i] for i in order[:n_feats]]
+		return NodeList(s_nodes)
 
 class Forest(object):
 	def __init__( self,
@@ -107,8 +112,6 @@ class TreeAdapter(object):
 	                       p_left=p_left,
 	                       p_right=p_right
 	                     )
-#			               dist=self.raw_tree.value[i],
-#			               n_samples=self.raw_tree.n_node_samples[i])
 			nodes.append(node_i)
 		return nodes
 
