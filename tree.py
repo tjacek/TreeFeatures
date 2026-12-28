@@ -1,8 +1,10 @@
 import numpy as np
+import sklearn.tree
 from dataclasses import dataclass
 import base
 import clfs
 import dataset
+import mutual
 
 @dataclass
 class Node:
@@ -11,7 +13,10 @@ class Node:
 	feature:int
 	threshold:float
 	dist:np.ndarray
-	n_samples:int
+	left_dist:np.ndarray
+	right_dist:np.ndarray
+	p_left:float
+	p_right:float
 
 class NodeList(list):
 
@@ -28,6 +33,13 @@ class NodeList(list):
 		if(not root):
 			raise Exception("No root in node list")
 		return root[0]
+
+	def mutual_info(self):
+		emp_dist=self.empir_dist()
+		node_mi=[ mutual.compute_mutual_info(emp_dist,node_i) 
+		           for node_i in self]
+		order=np.argsort(node_mi)
+		print(order)
 
 class Forest(object):
 	def __init__( self,
@@ -68,7 +80,7 @@ class TreeAdapter(object):
 			parents[left[inner]] = inner
 			parents[right[inner]] = inner
 			self._parents = parents
-		return self.parents
+		return self._parents
     
 	def leafs(self):
 		return np.flatnonzero(self.raw_tree.children_left < 0)
@@ -79,18 +91,40 @@ class TreeAdapter(object):
 	def nodes(self):
 		nodes=NodeList()
 		for i in self.non_leafs():
+			tree=self.raw_tree
+			left=tree.children_left[i]
+			right=tree.children_right[i]
+			n_samples= tree.n_node_samples[i]
+			p_left =   tree.n_node_samples[left]/n_samples
+			p_right =  tree.n_node_samples[right]/n_samples
 			node_i = Node( id=i,
 			               parent=self.parents[i],
-			               feature=self.raw_tree.feature[i],
-			               threshold=self.raw_tree.threshold[i],
-			               dist=self.raw_tree.value[i],
-			               n_samples=self.raw_tree.n_node_samples[i])
+			               feature=tree.feature[i],
+			               threshold=tree.threshold[i],
+			               left_dist=tree.value[left][0],
+	                       right_dist=tree.value[right][0],
+	                       dist=tree.value[i][0],
+	                       p_left=p_left,
+	                       p_right=p_right
+	                     )
+#			               dist=self.raw_tree.value[i],
+#			               n_samples=self.raw_tree.n_node_samples[i])
 			nodes.append(node_i)
 		return nodes
 
-data=dataset.read_csv("uci/data/lymphography")
-print(data.params.sizes_dict)
-forest=Forest.make(data)
+	@classmethod
+	def make(cls,X,y):
+		clf=get_random_tree()
+		clf.fit(X,y)
+		return cls(clf.tree_)
 
-nodes=forest[0].nodes()
-print(nodes.empir_dist())
+def get_random_tree():
+    return sklearn.tree.DecisionTreeClassifier(max_features='sqrt')
+
+if __name__ == '__main__':
+	data=dataset.read_csv("uci/data/lymphography")
+	print(data.params.sizes_dict)
+	forest=Forest.make(data)
+	print(forest[0].nodes().mutual_info())
+#nodes=forest[0].nodes()
+#print(nodes.empir_dist())

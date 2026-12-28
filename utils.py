@@ -56,7 +56,7 @@ class DirProxy(object):
 def check_dir(in_path):
     if(not os.path.exists(in_path)):
         return False
-    if(len(utils.top_files(split_path))==0):
+    if(len(top_files(in_path))==0):
         return False
     return True
 

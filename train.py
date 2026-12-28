@@ -84,10 +84,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=str, default="uci/data")
     parser.add_argument("--dir", type=str, default="uci")
-    parser.add_argument("--cmd", type=str, default="show")
+    parser.add_argument("--cmd", type=str, default="make")
     args=parser.parse_args()
     if(args.cmd=="make"):
-        make_pred(args.data,args.dir,["RF","TabPFN"])
+        make_pred(args.data,args.dir,["TreeTabPFN"])
     if(args.cmd=="show"):
         get_pred( f"{args.dir}/results",
                    verbose=True)

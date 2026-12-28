@@ -20,6 +20,9 @@ class Clf(object):
     def proba_fun(self):
         return self.model.predict_proba
     
+    def save(self,out_path):
+        pass
+    
     def get_explainer(self,train_x):
         return shap.Explainer( self.model.predict_proba, 
                                train_x)
