@@ -12,25 +12,23 @@ class Node:
 	parent:int
 	feature:int
 	threshold:float
+	n_samples:int
 	dist:np.ndarray
-	left_dist:np.ndarray
-	right_dist:np.ndarray
-	p_left:float
-	p_right:float
+	left:int
+	right:int
 
+	def is_leaf(self):
+		return self.left < 0
+	
 	def eval(self,x):
 		x_f=x[self.feature]
 		return int(x_f>self.threshold)
 
-class NodeList(list):
-
+class NodeGroup(dict):
 	def select(self,fun):
-		s_nodes=[node_i for node_i in self
+		s_nodes=[node_i for node_i in self.values()
 		           if(fun(node_i)) ]
-		return NodeList(s_nodes)
-    
-	def empir_dist(self):
-		return self.get_root().dist
+		return s_nodes
 
 	def get_root(self):
 		root=self.select(lambda x: x.parent==(-1))
@@ -39,12 +37,70 @@ class NodeList(list):
 		return root[0]
 
 	def mutual_info(self,n_feats=10):
-		emp_dist=self.empir_dist()
-		node_mi=[ - mutual.compute_mutual_info(emp_dist,node_i) 
-		           for node_i in self]
-		order=np.argsort(node_mi)
-		s_nodes=[self[i] for i in order[:n_feats]]
-		return NodeList(s_nodes)
+		nodes=self.select(lambda node: not node.is_leaf())
+		nodes_mi=[]
+		for node_i in nodes:
+			right_i=self[node_i.right]
+			left_i=self[node_i.left]
+			info_i= - mutual.compute_mutual_info( node_i,
+        		                               right_i,
+        		                               left_i)
+			nodes_mi.append(info_i)
+		order=np.argsort(nodes_mi)
+		s_nodes=[nodes[i] for i in order[:n_feats]]
+		return s_nodes
+
+class TreeAdapter(object):
+	def __init__( self,
+		          raw_tree):
+		self.raw_tree=raw_tree
+		self._parents= None
+	
+	def __len__(self):
+		return len(self.raw_tree.feature)
+	
+	@classmethod
+	def make(cls,X,y):
+		clf=get_random_tree()
+		clf.fit(X,y)
+		return cls(clf.tree_)
+
+	@property
+	def parents(self):
+		if self._parents is None:
+			left = self.raw_tree.children_left
+			right = self.raw_tree.children_right
+			parents = np.full(len(self), -1, dtype=int)  
+			inner = np.flatnonzero(left >= 0)             
+			parents[left[inner]] = inner
+			parents[right[inner]] = inner
+			self._parents = parents
+		return self._parents
+    
+	def leafs(self):
+		return np.flatnonzero(self.raw_tree.children_left < 0)
+	
+	def non_leafs(self):
+		return np.flatnonzero(self.raw_tree.children_left >= 0)
+	
+	def nodes(self):
+		nodes=NodeGroup()
+		for i in range(len(self)):
+			tree=self.raw_tree
+			node_i = Node( id=i,
+			               parent=self.parents[i],
+			               feature=tree.feature[i],
+			               threshold=tree.threshold[i],
+						   n_samples=tree.n_node_samples[i],
+						   dist=tree.value[i][0],
+						   left=tree.children_left[i],
+	                       right=tree.children_right[i]
+	                     )
+			nodes[node_i.id]=node_i
+		return nodes
+
+def get_random_tree():
+    return sklearn.tree.DecisionTreeClassifier(max_features='sqrt')
 
 class Forest(object):
 	def __init__( self,
@@ -65,64 +121,6 @@ class Forest(object):
 		trees=[ TreeAdapter(tree_j.tree_)
 		          for tree_j in clf.get_trees()] 
 		return cls(trees,data.dim())
-
-class TreeAdapter(object):
-	def __init__( self,
-		          raw_tree):
-		self.raw_tree=raw_tree
-		self._parents= None
-	
-	def __len__(self):
-		return len(self.raw_tree.feature)
-	
-	@property
-	def parents(self):
-		if self._parents is None:
-			left = self.raw_tree.children_left
-			right = self.raw_tree.children_right
-			parents = np.full(len(self), -1, dtype=int)  
-			inner = np.flatnonzero(left >= 0)             
-			parents[left[inner]] = inner
-			parents[right[inner]] = inner
-			self._parents = parents
-		return self._parents
-    
-	def leafs(self):
-		return np.flatnonzero(self.raw_tree.children_left < 0)
-	
-	def non_leafs(self):
-		return np.flatnonzero(self.raw_tree.children_left >= 0)
-	
-	def nodes(self):
-		nodes=NodeList()
-		for i in self.non_leafs():
-			tree=self.raw_tree
-			left=tree.children_left[i]
-			right=tree.children_right[i]
-			n_samples= tree.n_node_samples[i]
-			p_left =   tree.n_node_samples[left]/n_samples
-			p_right =  tree.n_node_samples[right]/n_samples
-			node_i = Node( id=i,
-			               parent=self.parents[i],
-			               feature=tree.feature[i],
-			               threshold=tree.threshold[i],
-			               left_dist=tree.value[left][0],
-	                       right_dist=tree.value[right][0],
-	                       dist=tree.value[i][0],
-	                       p_left=p_left,
-	                       p_right=p_right
-	                     )
-			nodes.append(node_i)
-		return nodes
-
-	@classmethod
-	def make(cls,X,y):
-		clf=get_random_tree()
-		clf.fit(X,y)
-		return cls(clf.tree_)
-
-def get_random_tree():
-    return sklearn.tree.DecisionTreeClassifier(max_features='sqrt')
 
 if __name__ == '__main__':
 	data=dataset.read_csv("uci/data/lymphography")
