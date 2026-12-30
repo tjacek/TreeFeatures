@@ -13,8 +13,8 @@ class SplitGroup(list):
                   data,
                   clf_type,
                   verbose=True):
-        if(type(clf_type)==str):
-            clf_type=clfs.TYPES[clf_type]
+#        if(type(clf_type)==str):
+        clf_type=clfs.clf_factory(clf_type)
         all_results,all_clfs=[],[]
         if(verbose):
             split_iter=tqdm(self)
@@ -32,8 +32,9 @@ class SplitGroup(list):
                    data,
                    clf_type,
                    out_path):
-        if(type(clf_type)==str):
-            clf_type=clfs.TYPES[clf_type]
+        clf_type=clfs.clf_factory(clf_type)
+#        raise Exception(type(clf_type))
+        out_path=f"{out_path}/{clf_type}"
         utils.make_dir(out_path)
         for i,split_i in enumerate(tqdm(self)):
             out_i=f"{out_path}/{i}.npz"

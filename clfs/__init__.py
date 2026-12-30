@@ -5,11 +5,16 @@ TYPES={"RF":clfs.core.RF,
        "LR":clfs.core.LR,
        "SVM":clfs.core.SVM,
        "TabPFN":clfs.deep.TabPFN,
-       "TreeTabPFN":clfs.deep.TreeTabPFN,
-       "TreeEns":clfs.deep.TreeEnsTabPFN}
+       "TreeTabPFN":clfs.deep.TreeTabPFN}
 
 def clf_factory(clf_type):
     if(clf_type in TYPES):
         return TYPES[clf_type]
     ens,feat_type,n_feats=clf_type
-    return clfs.deep.TreeEnsFactory(feat_type,n_feats,n_clfs=10)
+    if(ens=="TreeTabPFN"):
+       return clfs.deep.TreeTabFactory( feat_type,
+                                        n_feats)
+    if(ens=="TreeEns"):
+       return clfs.deep.TreeEnsFactory( feat_type,
+                                        n_feats,
+                                        n_clfs=10)

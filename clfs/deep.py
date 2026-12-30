@@ -16,13 +16,16 @@ class TabPFN(clfs.core.Clf):
 
 class TreeTabPFN:
     NAME="TreeTabPFN"
-    def __init__( self):
-        self.model=TabPFNClassifier()
+    def __init__( self,
+                  model,
+                  extractor_factory):
+        self.model=model#TabPFNClassifier()
+        self.extractor_factory=extractor_factory
         self.extractor=None
 
     def fit(self,X,y):
         if(self.extractor is None):
-            self.extractor=Extractor.make(X,y)
+            self.extractor= self.extractor_factory(X,y)
         new_X=self.extractor(X)
         self.model.fit(new_X,y)
         return self
@@ -30,6 +33,20 @@ class TreeTabPFN:
     def predict(self,X):
         new_X=self.extractor(X)
         return self.model.predict(new_X)
+    
+class TreeTabFactory:
+    def __init__( self,
+                  feat_type,
+                  n_feats=5):
+        self.feat_type=feat_type
+        self.n_feats=n_feats
+
+    def __call__(self):
+        extractor_factory=ExctractorFactory(self.n_feats)
+        return TreeTabPFN( model=TabPFNClassifier(),
+                           extractor_factory = extractor_factory )
+    def __repr__(self):
+        return f"TreeTab-{self.feat_type}-{self.n_feats}"
 
 class TreeEnsTabPFN:
     NAME="TreeEns"
@@ -66,10 +83,6 @@ class TreeEnsTabPFN:
             pred.append(values[np.argmax(counts)])
         return pred
 
-    def __repr__(self):
-        n_feats=self.extractor_factory.n_feats
-        return f"{self.NAME}-{n_feats}-{self.clfs}"
-
 class TreeEnsFactory:
     def __init__( self,
                   feat_type,
@@ -85,6 +98,18 @@ class TreeEnsFactory:
         extractor_factory=EnsExctractorFactory()
         return TreeEnsTabPFN( models,
                               extractor_factory )
+
+    def __repr__(self):
+        n_feats=self.extractor_factory.n_feat
+        return f"TreeEns-{self.feat_type}-{n_feats}-{self.n_clfs}"
+
+class Extractor(list):
+    def __call__(self,X):
+        new_X=[]
+        for x_i in X:
+            node_feat=[node_j(x_i) for node_j in self]
+            new_X.append(np.concatenate([x_i,node_feat]))
+        return np.array(new_X)
    
 class EnsExctractorFactory:
     def __init__( self,
@@ -115,10 +140,3 @@ class ExctractorFactory:
         s_nodes=nodes.mutual_info(self.n_feats)
         return Extractor(s_nodes)
 
-class Extractor(list):
-    def __call__(self,X):
-        new_X=[]
-        for x_i in X:
-            node_feat=[node_j.eval(x_i) for node_j in self]
-            new_X.append(np.concatenate([x_i,node_feat]))
-        return np.array(new_X)

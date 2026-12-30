@@ -45,7 +45,7 @@ def make_pred( data_path,
         utils.make_dir(proxy_i.results)
         for type_j in clf_types:
             print(type_j)
-            out_path=f"{proxy_i.results}/{type_j}"
+            out_path=f"{proxy_i.results}" #/{type_j}"
             results=splits_i.lazy_eval( data_i,
                                         type_j,
                                         out_path)
@@ -92,7 +92,7 @@ if __name__ == '__main__':
     parser.add_argument("--cmd", type=str, default="make")
     args=parser.parse_args()
     if(args.cmd=="make"):
-        make_pred(args.data,args.dir,[ ("Ens","Product",5)])
+        make_pred(args.data,args.dir,[ ("TreeTabPFN","Product",5)])
     if(args.cmd=="show"):
         get_pred( f"{args.dir}/results",
                    verbose=True)
