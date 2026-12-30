@@ -45,9 +45,13 @@ def make_pred( data_path,
         utils.make_dir(proxy_i.results)
         for type_j in clf_types:
             print(type_j)
-            results,_=splits_i(data_i,type_j)
-            results.save(f"{proxy_i.results}/{type_j}")
-            print(results.get_score("acc"))
+            out_path=f"{proxy_i.results}/{type_j}"
+            results=splits_i.lazy_eval( data_i,
+                                        type_j,
+                                        out_path)
+#            results,_=splits_i(data_i,type_j)
+#            results.save(f"{proxy_i.results}/{type_j}")
+#            print(results.get_score("acc"))
 
 def get_splits( split_path,
                 data):

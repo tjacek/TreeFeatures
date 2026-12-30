@@ -1,9 +1,11 @@
 import numpy as np
+import os.path
 from tqdm import tqdm
 from sklearn.metrics import accuracy_score,f1_score
 from sklearn.model_selection import RepeatedStratifiedKFold
 import clfs
-import dataset,utils
+import dataset
+import utils
 
 class SplitGroup(list):
 
@@ -25,6 +27,22 @@ class SplitGroup(list):
             all_results.append(result_i)
             all_clfs.append(clf_i)
         return ResultGroup(all_results),all_clfs
+
+    def lazy_eval( self,
+                   data,
+                   clf_type,
+                   out_path):
+        if(type(clf_type)==str):
+            clf_type=clfs.TYPES[clf_type]
+        utils.make_dir(out_path)
+        for i,split_i in enumerate(tqdm(self)):
+            out_i=f"{out_path}/{i}.npz"
+            if(os.path.exists(out_i)):
+                continue
+            clf_i=clf_type()
+            split_i.fit_clf(data,clf_i)
+            result_i=split_i.pred(data,clf_i)
+            result_i.save(out_i)
 
     @classmethod
     def make( cls,
@@ -123,9 +141,6 @@ class Result(object):
                     y_true=y_true)
 
 class ResultGroup(list):
- #   def __init__(self,indiv_result):
- #       self.indiv_result=indiv_result
-   
     @property
     def n_cats(self):
         return max([result_i.n_cats 
@@ -141,6 +156,11 @@ class ResultGroup(list):
         score=[ result_i.get_score(score_type) 
                 for result_i in self]
         return np.mean(score)
+    
+    def save(self,out_path):
+        utils.make_dir(out_path)
+        for i,result_i in enumerate(self):
+            result_i.save(f"{out_path}/{i}")
 
 def dispatch_score(score_type):
     if(score_type=="acc"):
