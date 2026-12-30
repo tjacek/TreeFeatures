@@ -92,7 +92,7 @@ if __name__ == '__main__':
     parser.add_argument("--cmd", type=str, default="make")
     args=parser.parse_args()
     if(args.cmd=="make"):
-        make_pred(args.data,args.dir,["TreeEns"])
+        make_pred(args.data,args.dir,[ ("Ens","Product",5)])
     if(args.cmd=="show"):
         get_pred( f"{args.dir}/results",
                    verbose=True)

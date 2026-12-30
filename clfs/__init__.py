@@ -7,3 +7,9 @@ TYPES={"RF":clfs.core.RF,
        "TabPFN":clfs.deep.TabPFN,
        "TreeTabPFN":clfs.deep.TreeTabPFN,
        "TreeEns":clfs.deep.TreeEnsTabPFN}
+
+def clf_factory(clf_type):
+    if(clf_type in TYPES):
+        return TYPES[clf_type]
+    ens,feat_type,n_feats=clf_type
+    return clfs.deep.TreeEnsFactory(feat_type,n_feats,n_clfs=10)

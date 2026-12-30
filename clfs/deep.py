@@ -33,15 +33,20 @@ class TreeTabPFN:
 
 class TreeEnsTabPFN:
     NAME="TreeEns"
-    def __init__(self,n_clfs=10):
-        self.n_clfs=n_clfs
-        self.models=[TabPFNClassifier() 
-                        for _ in range(n_clfs)]
+    def __init__( self,
+                  models,
+                  extractor_factory):
+        self.models=models
+        self.extractor_factory=extractor_factory
         self.extractors=None
 
+    @property
+    def n_clfs(self):
+        return len(self.models)
+    
     def fit(self,X,y):
         if(self.extractors is None):
-            self.extractors=Extractor.make_ensemble(X,y,self.n_clfs)
+            self.extractors=self.extractor_factory(X,y,self.n_clfs)
         for i,model_i in enumerate(self.models):
             new_X_i=self.extractors[i](X)
             model_i.fit(new_X_i,y)
@@ -59,27 +64,34 @@ class TreeEnsTabPFN:
             values, counts = np.unique( vote_i, 
                                         return_counts=True)
             pred.append(values[np.argmax(counts)])
-#        print(pred)
         return pred
 
-class Extractor(list):
+    def __repr__(self):
+        n_feats=self.extractor_factory.n_feats
+        return f"{self.NAME}-{n_feats}-{self.clfs}"
 
-    def __call__(self,X):
-        new_X=[]
-        for x_i in X:
-            node_feat=[node_j.eval(x_i) for node_j in self]
-            new_X.append(np.concatenate([x_i,node_feat]))
-        return np.array(new_X)
+class TreeEnsFactory:
+    def __init__( self,
+                  feat_type,
+                  n_feats=5,
+                  n_clfs=10):
+        self.feat_type=feat_type
+        self.n_feats=n_feats
+        self.n_clfs=n_clfs
 
-    @classmethod
-    def make(cls,X,y):
-        clf=tree.TreeAdapter.make(X,y)
-        nodes=clf.nodes()
-        s_nodes=nodes.mutual_info(10)
-        return cls(s_nodes)
+    def __call__(self):
+        models=[TabPFNClassifier() 
+                for i in range(self.n_clfs)]
+        extractor_factory=EnsExctractorFactory()
+        return TreeEnsTabPFN( models,
+                              extractor_factory )
+   
+class EnsExctractorFactory:
+    def __init__( self,
+                  n_feats=5):
+        self.n_feats=n_feats
 
-    @classmethod
-    def make_ensemble(cls,X,y,n_clf):
+    def __call__(self,X,y,n_clf):
         rf=clfs.core.RF()
         rf.fit(X,y)
         trees=[ tree.TreeAdapter(tree_i.tree_)
@@ -88,6 +100,25 @@ class Extractor(list):
         extractors=[]
         for tree_i in trees:
             nodes_i=tree_i.nodes()
-            s_nodes=nodes_i.mutual_info(10)
-            extractors.append(cls(s_nodes))
+            s_nodes=nodes_i.mutual_info(self.n_feats)
+            extractor_i=Extractor(s_nodes)
+            extractors.append(extractor_i)
         return extractors
+
+class ExctractorFactory:
+    def __init__(self,n_feats=10):
+        self.n_feats=n_feats
+
+    def __call__(self,X,y):
+        clf=tree.TreeAdapter.make(X,y)
+        nodes=clf.nodes()
+        s_nodes=nodes.mutual_info(self.n_feats)
+        return Extractor(s_nodes)
+
+class Extractor(list):
+    def __call__(self,X):
+        new_X=[]
+        for x_i in X:
+            node_feat=[node_j.eval(x_i) for node_j in self]
+            new_X.append(np.concatenate([x_i,node_feat]))
+        return np.array(new_X)
