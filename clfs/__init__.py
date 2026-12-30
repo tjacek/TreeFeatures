@@ -5,4 +5,5 @@ TYPES={"RF":clfs.core.RF,
        "LR":clfs.core.LR,
        "SVM":clfs.core.SVM,
        "TabPFN":clfs.deep.TabPFN,
-       "TreeTabPFN":clfs.deep.TreeTabPFN}
+       "TreeTabPFN":clfs.deep.TreeTabPFN,
+       "TreeEns":clfs.deep.TreeEnsTabPFN}

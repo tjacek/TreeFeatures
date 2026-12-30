@@ -38,6 +38,7 @@ def make_pred( data_path,
         clf_types=list(clfs.TYPES.keys())
     proxy=ResultDir(dir_path)
     for id_i,path_i in utils.iter_files(data_path):
+        print(id_i)
         data_i=dataset.read_csv(path_i)
         proxy_i=proxy.subproxy(id_i,["splits","results"])
         splits_i=get_splits(proxy_i.splits,data_i)
@@ -87,7 +88,7 @@ if __name__ == '__main__':
     parser.add_argument("--cmd", type=str, default="make")
     args=parser.parse_args()
     if(args.cmd=="make"):
-        make_pred(args.data,args.dir,["TreeTabPFN"])
+        make_pred(args.data,args.dir,["TreeEns"])
     if(args.cmd=="show"):
         get_pred( f"{args.dir}/results",
                    verbose=True)
