@@ -98,6 +98,11 @@ class TreeEnsTabPFN:
                                         return_counts=True)
             pred.append(values[np.argmax(counts)])
         return pred
+    
+    def save(self,out_path):
+        utils.make_dir(out_path)
+        for i,extractor_i in self.extractors:
+            extractor_i.save(f"{out_path}/{i}")
 
 class TreeEnsFactory:
     def __init__( self,
