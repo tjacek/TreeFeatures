@@ -33,8 +33,6 @@ class SplitGroup(list):
                    clf_type,
                    out_path):
         clf_type=clfs.clf_factory(clf_type)
-#        raise Exception(type(clf_type))
-        out_path=f"{out_path}/{clf_type}"
         utils.make_dir(out_path)
         for i,split_i in enumerate(tqdm(self)):
             out_i=f"{out_path}/{i}.npz"
