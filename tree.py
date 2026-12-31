@@ -17,12 +17,35 @@ class Node:
 	left:int
 	right:int
 
+	def is_root(self):
+		return self.id<0
+	
 	def is_leaf(self):
 		return self.left < 0
 	
-	def eval(self,x):
+	def __call__(self,x):
 		x_f=x[self.feature]
 		return int(x_f>self.threshold)
+
+	def get_atomic(self,id):
+		return AtomicFeature( feature=self.feature,
+							  threshold=self.threshold,
+                              positive= (id== self.left))
+
+@dataclass
+class AtomicFeature:
+	feature:int
+	threshold:float
+	positive: bool 
+	
+	def __call__(self,x):
+		x_f=x[self.feature]
+		return int((x_f>self.threshold) == self.positive) 
+
+class ProductFeature(list):
+	def __call__(self,x):
+		bool_arr=[ feat_i(x) for feat_i in self]
+		return np.logical_and.reduce(bool_arr)
 
 class NodeGroup(dict):
 	def select(self,fun):
@@ -49,6 +72,20 @@ class NodeGroup(dict):
 		order=np.argsort(nodes_mi)
 		s_nodes=[nodes[i] for i in order[:n_feats]]
 		return s_nodes
+
+	def make_product(self,node_i):
+		feats=ProductFeature()
+		node_i=self[node_i]
+#		q=True
+		while(node_i.parent>=0):
+#			print(node_i)
+		
+			next_i= self[node_i.parent]
+			feat_i= next_i.get_atomic(node_i.id)
+			node_i= next_i
+			feats.append(feat_i)
+#			q=not node_i.is_root()
+		return feats
 
 class TreeAdapter(object):
 	def __init__( self,

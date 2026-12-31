@@ -25,7 +25,8 @@ class TreeTabPFN:
 
     def fit(self,X,y):
         if(self.extractor is None):
-            self.extractor= self.extractor_factory(X,y)
+            tree_clf=tree.TreeAdapter.make(X,y)
+            self.extractor= self.extractor_factory(tree_clf)
         new_X=self.extractor(X)
         self.model.fit(new_X,y)
         return self
@@ -42,7 +43,10 @@ class TreeTabFactory:
         self.n_feats=n_feats
 
     def __call__(self):
-        extractor_factory=ExctractorFactory(self.n_feats)
+        if(self.feat_type=="Basic"):
+            extractor_factory=ExctractorFactory(self.n_feats)
+        if(self.feat_type=="Product"):
+            extractor_factory=ProductFactory(self.n_feats)        
         return TreeTabPFN( model=TabPFNClassifier(),
                            extractor_factory = extractor_factory )
     def __repr__(self):
@@ -63,7 +67,13 @@ class TreeEnsTabPFN:
     
     def fit(self,X,y):
         if(self.extractors is None):
-            self.extractors=self.extractor_factory(X,y,self.n_clfs)
+            rf=clfs.core.RF()
+            rf.fit(X,y)
+            tree_clfs=[ tree.TreeAdapter(tree_i.tree_)
+                    for tree_i in rf.get_trees()] 
+            tree_clfs=tree_clfs[:self.n_clf]
+            self.extractors=[self.extractor_factory(tree_i) 
+                                 for tree_i in tree_clfs]
         for i,model_i in enumerate(self.models):
             new_X_i=self.extractors[i](X)
             model_i.fit(new_X_i,y)
@@ -95,7 +105,7 @@ class TreeEnsFactory:
     def __call__(self):
         models=[TabPFNClassifier() 
                 for i in range(self.n_clfs)]
-        extractor_factory=EnsExctractorFactory()
+        extractor_factory=ExctractorFactory()
         return TreeEnsTabPFN( models,
                               extractor_factory )
 
@@ -110,33 +120,23 @@ class Extractor(list):
             node_feat=[node_j(x_i) for node_j in self]
             new_X.append(np.concatenate([x_i,node_feat]))
         return np.array(new_X)
-   
-class EnsExctractorFactory:
-    def __init__( self,
-                  n_feats=5):
-        self.n_feats=n_feats
-
-    def __call__(self,X,y,n_clf):
-        rf=clfs.core.RF()
-        rf.fit(X,y)
-        trees=[ tree.TreeAdapter(tree_i.tree_)
-                    for tree_i in rf.get_trees()] 
-        trees=trees[:n_clf]
-        extractors=[]
-        for tree_i in trees:
-            nodes_i=tree_i.nodes()
-            s_nodes=nodes_i.mutual_info(self.n_feats)
-            extractor_i=Extractor(s_nodes)
-            extractors.append(extractor_i)
-        return extractors
 
 class ExctractorFactory:
     def __init__(self,n_feats=10):
         self.n_feats=n_feats
 
-    def __call__(self,X,y):
-        clf=tree.TreeAdapter.make(X,y)
-        nodes=clf.nodes()
+    def __call__(self,tree_clf):
+        nodes=tree_clf.nodes()
         s_nodes=nodes.mutual_info(self.n_feats)
         return Extractor(s_nodes)
 
+class ProductFactory:
+    def __init__(self,n_feats=10):
+        self.n_feats=n_feats
+
+    def __call__(self,tree_clf):
+        nodes=tree_clf.nodes()
+        s_nodes=nodes.mutual_info(self.n_feats)
+        features=[ nodes.make_product(node_i.id) 
+                   for node_i in s_nodes]
+        return Extractor(features)
