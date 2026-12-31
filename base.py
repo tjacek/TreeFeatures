@@ -13,7 +13,6 @@ class SplitGroup(list):
                   data,
                   clf_type,
                   verbose=True):
-#        if(type(clf_type)==str):
         clf_type=clfs.clf_factory(clf_type)
         all_results,all_clfs=[],[]
         if(verbose):
@@ -32,8 +31,9 @@ class SplitGroup(list):
                    data,
                    clf_type,
                    out_path):
-        clf_type=clfs.clf_factory(clf_type)
+#        clf_type=clfs.clf_factory(clf_type)
         utils.make_dir(out_path)
+        all_clfs=[]
         for i,split_i in enumerate(tqdm(self)):
             out_i=f"{out_path}/{i}.npz"
             if(os.path.exists(out_i)):
@@ -42,6 +42,8 @@ class SplitGroup(list):
             split_i.fit_clf(data,clf_i)
             result_i=split_i.pred(data,clf_i)
             result_i.save(out_i)
+            all_clfs.append(clf_i)
+        return all_clfs
 
     @classmethod
     def make( cls,

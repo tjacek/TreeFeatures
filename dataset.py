@@ -90,3 +90,20 @@ class DatasetParams:
     def IR(self):
         sizes=self.sizes()
         return max(sizes)/min(sizes)
+
+def make_df(helper,
+            iterable,
+            cols,
+            multi=False):
+    if(helper is None):
+        helper=lambda x:x
+    lines=[]
+    if(multi):
+        for arg_i in iterable:
+            lines+=helper(arg_i)
+    else:
+        for arg_i in iterable:
+            lines.append(helper(arg_i))
+    df=pd.DataFrame.from_records(lines,
+                                columns=cols)
+    return df 

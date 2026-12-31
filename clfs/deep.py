@@ -1,8 +1,11 @@
 import shap
 import numpy as np
+import json
 from tabpfn import TabPFNClassifier
 import tree
-import clfs.core,dataset
+import clfs.core
+import dataset
+import utils
 
 class TabPFN(clfs.core.Clf):
     NAME="TabPFN"
@@ -34,6 +37,9 @@ class TreeTabPFN:
     def predict(self,X):
         new_X=self.extractor(X)
         return self.model.predict(new_X)
+
+    def save(self,out_path):
+        self.extractor.save(out_path)
     
 class TreeTabFactory:
     def __init__( self,
@@ -117,9 +123,15 @@ class Extractor(list):
     def __call__(self,X):
         new_X=[]
         for x_i in X:
-            node_feat=[node_j(x_i) for node_j in self]
-            new_X.append(np.concatenate([x_i,node_feat]))
+            feat_vec=[feat_j(x_i) for feat_j in self]
+            new_X.append(np.concatenate([x_i,feat_vec]))
         return np.array(new_X)
+    
+    def save(self,out_path):
+        feat_repr=[ feat_j.to_list() 
+                    for feat_j in self ]
+        with open(out_path, 'w') as f:
+            json.dump(feat_repr, f)
 
 class ExctractorFactory:
     def __init__(self,n_feats=10):

@@ -53,17 +53,14 @@ def make_pred( data_path,
         splits_i=get_splits(proxy_i.splits,data_i)
         utils.make_dir(proxy_i.outputs)
         for type_j in clf_types:
-            print(type_j)
-            data_proxy=DataDir(f"{proxy_i.outputs}/{type_j}") 
-            results=splits_i.lazy_eval( data_i,
-                                        type_j,
-                                        data_proxy.results)
-
-
-
-#            results,_=splits_i(data_i,type_j)
-#            results.save(f"{proxy_i.results}/{type_j}")
-#            print(results.get_score("acc"))
+            factory_j=clfs.clf_factory(type_j)
+            print(factory_j)
+            data_proxy=DataDir(f"{proxy_i.outputs}/{factory_j}") 
+            all_clfs=splits_i.lazy_eval( data_i,
+                                         factory_j,
+                                         data_proxy.results)
+            for i,clf_i in enumerate(all_clfs):
+                clf_i.save(f"{data_proxy.model}/{i}")
 
 def get_splits( split_path,
                 data):
@@ -104,7 +101,7 @@ if __name__ == '__main__':
     parser.add_argument("--cmd", type=str, default="make")
     args=parser.parse_args()
     if(args.cmd=="make"):
-        make_pred(args.data,args.dir,["RF","GRAD"])#[ ("TreeTabPFN","Product",5)])
+        make_pred(args.data,args.dir,[("TreeTabPFN","Product",5)])#[ ("TreeTabPFN","Product",5)])
     if(args.cmd=="show"):
         get_pred( f"{args.dir}/results",
                    verbose=True)

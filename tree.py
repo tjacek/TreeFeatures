@@ -31,6 +31,9 @@ class Node:
 		return AtomicFeature( feature=self.feature,
 							  threshold=self.threshold,
                               positive= (id== self.left))
+	def as_list(self):
+		return [ int(self.feature),
+	             float(self.threshold)]
 
 @dataclass
 class AtomicFeature:
@@ -42,10 +45,18 @@ class AtomicFeature:
 		x_f=x[self.feature]
 		return int((x_f>self.threshold) == self.positive) 
 
+	def as_list(self):
+		return [ int(self.feature),
+	             float(self.threshold),
+	             bool(self.positive)]
+
 class ProductFeature(list):
 	def __call__(self,x):
 		bool_arr=[ feat_i(x) for feat_i in self]
 		return np.logical_and.reduce(bool_arr)
+
+	def to_list(self):
+		return [ feat_i.as_list() for feat_i in self]
 
 class NodeGroup(dict):
 	def select(self,fun):
@@ -76,15 +87,11 @@ class NodeGroup(dict):
 	def make_product(self,node_i):
 		feats=ProductFeature()
 		node_i=self[node_i]
-#		q=True
-		while(node_i.parent>=0):
-#			print(node_i)
-		
+		while(node_i.parent>=0):		
 			next_i= self[node_i.parent]
 			feat_i= next_i.get_atomic(node_i.id)
 			node_i= next_i
 			feats.append(feat_i)
-#			q=not node_i.is_root()
 		return feats
 
 class TreeAdapter(object):
