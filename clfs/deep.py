@@ -3,6 +3,7 @@ import numpy as np
 import json
 from tabpfn import TabPFNClassifier
 import tree
+import base
 import clfs.core
 import dataset
 import utils
@@ -77,7 +78,7 @@ class TreeEnsTabPFN:
             rf.fit(X,y)
             tree_clfs=[ tree.TreeAdapter(tree_i.tree_)
                     for tree_i in rf.get_trees()] 
-            tree_clfs=tree_clfs[:self.n_clf]
+            tree_clfs=tree_clfs[:self.n_clfs]
             self.extractors=[self.extractor_factory(tree_i) 
                                  for tree_i in tree_clfs]
         for i,model_i in enumerate(self.models):
@@ -101,8 +102,12 @@ class TreeEnsTabPFN:
     
     def save(self,out_path):
         utils.make_dir(out_path)
-        for i,extractor_i in self.extractors:
+        for i,extractor_i in enumerate(self.extractors):
             extractor_i.save(f"{out_path}/{i}")
+    
+    def get_result(self,X,y_true):
+        y_pred=self.predict(X)
+        return base.PartialResults(y_pred,y_true)
 
 class TreeEnsFactory:
     def __init__( self,
@@ -116,13 +121,12 @@ class TreeEnsFactory:
     def __call__(self):
         models=[TabPFNClassifier() 
                 for i in range(self.n_clfs)]
-        extractor_factory=ExctractorFactory()
+        extractor_factory=ExctractorFactory(self.n_feats)
         return TreeEnsTabPFN( models,
                               extractor_factory )
 
     def __repr__(self):
-        n_feats=self.extractor_factory.n_feat
-        return f"TreeEns-{self.feat_type}-{n_feats}-{self.n_clfs}"
+        return f"TreeEns-{self.feat_type}-{self.n_feats}-{self.n_clfs}"
 
 class Extractor(list):
     def __call__(self,X):

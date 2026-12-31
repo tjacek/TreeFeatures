@@ -31,7 +31,7 @@ class Node:
 		return AtomicFeature( feature=self.feature,
 							  threshold=self.threshold,
                               positive= (id== self.left))
-	def as_list(self):
+	def to_list(self):
 		return [ int(self.feature),
 	             float(self.threshold)]
 
@@ -45,7 +45,7 @@ class AtomicFeature:
 		x_f=x[self.feature]
 		return int((x_f>self.threshold) == self.positive) 
 
-	def as_list(self):
+	def to_list(self):
 		return [ int(self.feature),
 	             float(self.threshold),
 	             bool(self.positive)]
@@ -56,7 +56,7 @@ class ProductFeature(list):
 		return np.logical_and.reduce(bool_arr)
 
 	def to_list(self):
-		return [ feat_i.as_list() for feat_i in self]
+		return [ feat_i.to_list() for feat_i in self]
 
 class NodeGroup(dict):
 	def select(self,fun):
