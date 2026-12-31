@@ -17,7 +17,7 @@ class TabPFN(clfs.core.Clf):
         background_data = kmeans_summary.data        
         return shap.Explainer(self.model.predict_proba, background_data)
 
-class TreeTabPFN:
+class TreeTabPFN(clfs.core.Clf):
     NAME="TreeTabPFN"
     def __init__( self,
                   model,

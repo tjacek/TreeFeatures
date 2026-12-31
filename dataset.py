@@ -19,28 +19,6 @@ class Dataset(object):
     def n_cats(self):
         return int(max(self.y))+1
 
-    def fit_clf( self,
-                 train,clf):
-        X_train,y_train=self.X[train],self.y[train]
-        history=clf.fit(X_train,y_train)
-        return clf,history
-
-    def eval( self,
-              train_index,
-              test_index,
-              clf):
-        clf,history=self.fit_clf(train_index,clf)
-        result=self.pred(test_index,clf)
-        return result,history
-    
-    def pred(self,test_index,clf):
-        if(test_index is None):
-            X_test,y_test=self.X,self.y
-        else:
-            X_test,y_test=self.X[test_index],self.y[test_index]
-        y_pred=clf.predict(X_test)
-        return base.Result(y_pred,y_test)
-    
     @property
     def params(self):
         if(self._params is None):

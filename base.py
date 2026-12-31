@@ -3,7 +3,7 @@ import os.path
 from tqdm import tqdm
 from sklearn.metrics import accuracy_score,f1_score
 from sklearn.model_selection import RepeatedStratifiedKFold
-import clfs
+#import clfs
 import dataset
 import utils
 
@@ -13,7 +13,6 @@ class SplitGroup(list):
                   data,
                   clf_type,
                   verbose=True):
-        clf_type=clfs.clf_factory(clf_type)
         all_results,all_clfs=[],[]
         if(verbose):
             split_iter=tqdm(self)
@@ -31,7 +30,6 @@ class SplitGroup(list):
                    data,
                    clf_type,
                    out_path):
-#        clf_type=clfs.clf_factory(clf_type)
         utils.make_dir(out_path)
         all_clfs=[]
         for i,split_i in enumerate(tqdm(self)):
@@ -78,17 +76,29 @@ class Split(object):
         train=data.select(self.train_index)
         test=data.select(self.test_index)
         return train,test
-        
+    
     def fit_clf(self,data,clf):
-        return data.fit_clf(self.train_index,clf)
+        X_train= data.X[self.train_index]
+        y_train= data.y[self.train_index]
+        history=clf.fit(X_train,y_train)
+        return clf,history
 
     def pred(self,data,clf):
-        return data.pred(self.test_index,
-                         clf=clf)
-
+        X_test=data.X[self.test_index]
+        y_test=data.y[self.test_index]
+        return clf.get_result(X_test,y_test)
+    
     def save(self,out_path):
         return np.savez(out_path,self.train_index,self.test_index)
 
+    def eval( self,
+              train_index,
+              test_index,
+              clf):
+        clf,history=self.fit_clf(train_index,clf)
+        result=self.pred(test_index,clf)
+        return result,history
+    
     @classmethod
     def read(cls,in_path):
         raw=list(np.load(in_path).values())
@@ -168,3 +178,47 @@ def dispatch_score(score_type):
         return accuracy_score
     if(score_type=="f1"):
         return lambda x,y:f1_score(x,y,average='micro')
+
+class PartialResults(object):
+    def __init__(self,y_true,y_partial):
+        self.y_true=y_true
+        self.y_partial=y_partial
+    
+    def __len__(self):
+        return len(self.y_partial)
+
+    def to_result(self):
+        y_pred=self.vote()
+        return Result(y_pred,y_true)
+
+    def vote(self):
+        ballot= np.sum(self.y_partial,axis=0)
+        return np.argmax(ballot,axis=1)
+
+    def get_score(self,score_type="acc"):
+        y_pred=self.vote()
+        metric=dispatch_metric(score_type)
+        return metric(self.y_true,y_pred)
+
+    def selected_score( self,
+                        subset,
+                        metric_type="acc"):
+        s_votes=[self.y_partial[i] for i in subset]
+        s_ballot= np.sum(s_votes,axis=0)
+        s_pred=np.argmax(s_ballot,axis=1)
+        metric=dispatch_metric(metric_type)
+        return metric(self.y_true,s_pred)
+
+    def indiv(self,metric_type="acc"):
+        metric=dispatch_metric(metric_type)
+        return [metric(self.y_true,np.argmax(y_i,axis=1)) 
+                    for y_i in self.y_partial]
+
+    def save(self,out_path):
+        np.savez(out_path,y_part=self.y_partial,y_true=self.y_true)
+    
+    @classmethod
+    def read(cls,in_path:str):
+        raw=np.load(in_path)
+        return PartialResults(y_true=raw['y_true'],
+                              y_partial=raw['y_part'])

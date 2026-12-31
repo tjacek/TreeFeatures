@@ -54,8 +54,9 @@ def make_pred( data_path,
         utils.make_dir(proxy_i.outputs)
         for type_j in clf_types:
             factory_j=clfs.clf_factory(type_j)
+            factory_name=clfs.get_name(factory_j)
             print(factory_j)
-            data_proxy=DataDir(f"{proxy_i.outputs}/{factory_j}") 
+            data_proxy=DataDir(f"{proxy_i.outputs}/{factory_name}") 
             all_clfs=splits_i.lazy_eval( data_i,
                                          factory_j,
                                          data_proxy.results)
@@ -81,7 +82,7 @@ def get_pred(dir_path,verbose=True):
     for id_i,path_i in paths:
         def helper(pair):
             id_j,path_j=pair
-            result_j=reader(path_j)
+            result_j=reader(f"{path_j}/results")
             return [id_i,id_j,result_j.get_score("acc")]
         df_i=dataset.make_df( helper=helper,
                               iterable=utils.iter_files(path_i),
@@ -101,7 +102,7 @@ if __name__ == '__main__':
     parser.add_argument("--cmd", type=str, default="make")
     args=parser.parse_args()
     if(args.cmd=="make"):
-        make_pred(args.data,args.dir,[("TreeTabPFN","Product",5)])#[ ("TreeTabPFN","Product",5)])
+        make_pred(args.data,args.dir,[("TreeTabPFN","Product",5)])
     if(args.cmd=="show"):
-        get_pred( f"{args.dir}/results",
+        get_pred( f"{args.dir}/outputs",
                    verbose=True)

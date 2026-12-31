@@ -18,3 +18,10 @@ def clf_factory(clf_type):
        return clfs.deep.TreeEnsFactory( feat_type,
                                         n_feats,
                                         n_clfs=10)
+
+def get_name(clf_type):
+    if(not isinstance(clf_type, type)):
+        return str(clf_type)
+    if(issubclass(clf_type, clfs.core.Clf)):
+        return clf_type.NAME
+    return str(clf_type)

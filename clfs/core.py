@@ -2,6 +2,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn import svm
+import base
 
 class Clf(object):
 
@@ -10,6 +11,10 @@ class Clf(object):
 
     def predict(self,X):
         return self.model.predict(X)
+    
+    def get_result(self,X,y_true):
+        y_pred=self.predict(X)
+        return base.Result(y_pred,y_true)
     
     def __str__(self):
     	return self.NAME
