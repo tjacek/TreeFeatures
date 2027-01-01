@@ -202,7 +202,6 @@ class PartialResults(object):
 
     def vote(self):
         ballot= np.sum(self.y_partial,axis=0)
-#        raise Exception(ballot.shape)
         return np.argmax(ballot,axis=1)
 
     def get_score(self,score_type="acc"):
@@ -216,7 +215,7 @@ class PartialResults(object):
         s_votes=[self.y_partial[i] for i in subset]
         s_ballot= np.sum(s_votes,axis=0)
         s_pred=np.argmax(s_ballot,axis=1)
-        metric=dispatch_metric(metric_type)
+        metric=dispatch_score(metric_type)
         return metric(self.y_true,s_pred)
 
     def indiv(self,metric_type="acc"):
