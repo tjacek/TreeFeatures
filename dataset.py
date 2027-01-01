@@ -35,6 +35,15 @@ class Dataset(object):
         for y_i in self.y:
             params[y_i]+=1
         return params
+    
+    def divide(self,split):
+        train=self.select(split.train_index)
+        test=self.select(split.test_index)
+        return train,test
+    
+    def select(self,index):
+        return Dataset(self.X[index],
+                       self.y[index])
 
 def read_csv(in_path:str):
     if(type(in_path)!=str):

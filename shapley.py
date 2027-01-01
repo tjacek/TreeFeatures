@@ -2,8 +2,11 @@ import numpy as np
 import shap
 from tqdm import tqdm
 from dataclasses import dataclass
-import train
+import base
+import clfs
+import dataset
 import utils
+import train
 
 @dataclass
 class ExpParams:
@@ -122,10 +125,7 @@ def compute_shapley( in_path,
                           out_path = shap_i,
                           clf_type= clf_type, 
                           k = 100)
-        print(exp_i)
-    
-#    for exp_i in tqdm(exps):
-#        make_shap(exp_i)
+        make_shap(exp_i)
 
 
 if __name__ == '__main__':
