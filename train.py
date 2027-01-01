@@ -76,12 +76,16 @@ def get_splits( split_path,
     return splits
 
 def get_pred(dir_path,verbose=True):
-    reader=base.ResultGroup.read
+#    reader=base.ResultGroup.read
     paths=utils.get_paths(dir_path)
     df_dict={}
     for id_i,path_i in paths:
         def helper(pair):
             id_j,path_j=pair
+            if("Ens" in id_j):
+                reader=base.ResultGroup.read_partial
+            else:
+                reader=base.ResultGroup.read
             result_j=reader(f"{path_j}/results")
             return [id_i,id_j,result_j.get_score("acc")]
         df_i=dataset.make_df( helper=helper,

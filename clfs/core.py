@@ -12,6 +12,9 @@ class Clf(object):
     def predict(self,X):
         return self.model.predict(X)
     
+    def predict_proba(self,X):
+        return self.model.predict_proba(X)   
+    
     def get_result(self,X,y_true):
         y_pred=self.predict(X)
         return base.Result(y_pred,y_true)

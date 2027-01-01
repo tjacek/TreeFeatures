@@ -85,14 +85,9 @@ class TreeEnsTabPFN:
             new_X_i=self.extractors[i](X)
             model_i.fit(new_X_i,y)
         return self
-
+    
     def predict(self,X):
-        votes=[]
-        for i,model_i in enumerate(self.models):
-            new_X_i=self.extractors[i](X)
-            vote_i=model_i.predict(new_X_i)
-            votes.append(vote_i)
-        votes=np.array(votes)
+        votes=self.raw_votes(X,prob=False)
         pred=[]
         for vote_i in votes.T:
             values, counts = np.unique( vote_i, 
@@ -100,14 +95,29 @@ class TreeEnsTabPFN:
             pred.append(values[np.argmax(counts)])
         return pred
     
+    def raw_votes(self,X,prob=True):
+        votes=[]
+        for i,model_i in enumerate(self.models):
+            new_X_i=self.extractors[i](X)
+            if(prob):
+                vote_i=model_i.predict_proba(new_X_i)
+            else:
+                vote_i=model_i.predict(new_X_i)
+#            vote_i=model_i.predict(new_X_i)
+            votes.append(vote_i)
+        return np.array(votes)
+
     def save(self,out_path):
         utils.make_dir(out_path)
         for i,extractor_i in enumerate(self.extractors):
             extractor_i.save(f"{out_path}/{i}")
     
     def get_result(self,X,y_true):
-        y_pred=self.predict(X)
-        return base.PartialResults(y_pred,y_true)
+        y_pred=self.raw_votes(X,prob=True)
+        return base.PartialResults( y_true=y_true,
+                                    y_partial=y_pred)
+
+#y_pred,y_true)
 
 class TreeEnsFactory:
     def __init__( self,

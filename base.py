@@ -173,6 +173,15 @@ class ResultGroup(list):
         for i,result_i in enumerate(self):
             result_i.save(f"{out_path}/{i}")
 
+    @classmethod
+    def read_partial(cls,in_path:str):
+        result_group=cls()
+        for path_i in utils.top_files(in_path):
+            partial_i=PartialResults.read(path_i)
+            result_i= partial_i.to_result()
+            result_group.append(result_i)
+        return result_i
+
 def dispatch_score(score_type):
     if(score_type=="acc"):
         return accuracy_score
@@ -189,10 +198,11 @@ class PartialResults(object):
 
     def to_result(self):
         y_pred=self.vote()
-        return Result(y_pred,y_true)
+        return Result(y_pred,self.y_true)
 
     def vote(self):
         ballot= np.sum(self.y_partial,axis=0)
+#        raise Exception(ballot.shape)
         return np.argmax(ballot,axis=1)
 
     def get_score(self,score_type="acc"):
